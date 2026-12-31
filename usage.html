@@ -131,7 +131,7 @@ section h2{line-height:1.25}.map-lead{margin:-6px 0 15px;color:#a7c2df;font-size
  <div class="section-kicker">MX APP ECOSYSTEM / NEW TRACKING</div>
  <h2>App Center · Individual App Analytics</h2>
  <p class="muted">Counts begin when each app is instrumented and the Worker migration is deployed. Historical reference statistics stay above.</p>
- <div class="controls"><label for="mxDays">Reporting range</label><select id="mxDays"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="180">6 months</option><option value="365">12 months</option><option value="all">All recorded</option></select><button id="mxReload" type="button">Refresh app analytics</button></div>
+ <div class="controls"><label for="mxDays">Reporting range</label><select id="mxDays"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="180">6 months</option><option value="365">12 months</option><option value="all">All recorded</option></select><label for="mxAppFilter">App</label><select id="mxAppFilter"><option value="">All apps</option><option value="h10-run-taxi">FedEx DME · H10 Run / Taxi</option></select><button id="mxReload" type="button">Refresh app analytics</button></div>
  <p class="muted" id="mxStatus" aria-live="polite">Unlock dashboard to see app tracking.</p>
  <div class="metrics"><div class="metric"><strong id="mxAllOpens">—</strong><span>APP OPENS</span></div><div class="metric"><strong id="mxAllViews">—</strong><span>PAGE VIEWS</span></div><div class="metric"><strong id="mxAllVisitors">—</strong><span>APP / BROWSER COMBINATIONS</span></div></div>
  <h3>Tracking by app</h3><div id="mxApps" style="overflow-x:auto"></div>
@@ -301,7 +301,20 @@ if($('key').value)load(false);
 (function(){'use strict';
 const $=id=>document.getElementById(id), fmt=n=>(Number(n)||0).toLocaleString();
 function table(id,columns,rows){let e=$(id);e.replaceChildren();if(!rows.length){e.textContent='No recorded events yet.';return}const table=document.createElement('table'),head=document.createElement('thead'),h=document.createElement('tr');columns.forEach(([key,label])=>{let c=document.createElement('th');c.textContent=label;h.append(c)});head.append(h);table.append(head);const body=document.createElement('tbody');rows.forEach(r=>{let tr=document.createElement('tr');columns.forEach(([key])=>{let c=document.createElement('td');c.textContent=/opens|views|events|visitors|actions|launches/.test(key)?fmt(r[key]):String(r[key]??'—');tr.append(c)});body.append(tr)});table.append(body);e.append(table)}
-async function loadMX(){if(!key){$('mxStatus').textContent='Unlock the dashboard first.';return}const b=$('mxReload');b.disabled=true;try{const data=await api('/app-stats?days='+encodeURIComponent($('mxDays').value));const a=data.apps||[],p=data.pages||[]; $('mxAllOpens').textContent=fmt(a.reduce((v,x)=>v+Number(x.opens||0),0));$('mxAllViews').textContent=fmt(a.reduce((v,x)=>v+Number(x.page_views||0),0));$('mxAllVisitors').textContent=fmt(a.reduce((v,x)=>v+Number(x.visitors||0),0));table('mxApps',[['app_id','App'],['opens','Opens'],['page_views','Page views'],['launches','Launches'],['actions','Actions'],['visitors','Browsers'],['last_seen','Last activity (UTC)']],a);table('mxPages',[['app_id','App'],['page_id','Page'],['views','Views'],['visitors','Browsers']],p);const r=$('mxRecent');r.replaceChildren();(data.recent||[]).slice(0,35).forEach(x=>{const el=document.createElement('div');el.className='eventrow';const t=document.createElement('time');t.textContent=new Date(x.created_at).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});const label=document.createElement('span');label.textContent=x.app_id+' · '+x.event+' · '+x.page_id+(x.device?' · '+x.device:'');el.append(t,label);r.append(el)});if(!r.children.length)r.textContent='No app events yet.';$('mxStatus').textContent='Updated '+new Date().toLocaleString('en-US',{timeZone:'America/Chicago'})+' CT';}catch(err){$('mxStatus').textContent=err.message+' — confirm app tracking migration and Worker update.'}finally{b.disabled=false}}
+async function loadMX(){if(!key){$('mxStatus').textContent='Unlock the dashboard first.';return}const b=$('mxReload');b.disabled=true;try{const data=await api('/app-stats?days='+encodeURIComponent($('mxDays').value));const filter=$('mxAppFilter');
+const appLabel=id=>id==='h10-run-taxi'?'FedEx DME · H10 Run / Taxi':id;
+const selected=filter.value;
+const all=data.apps||[];
+const appIds=new Set(['h10-run-taxi',...all.map(x=>x.app_id)]);
+filter.replaceChildren(new Option('All apps',''),...Array.from(appIds,id=>new Option(appLabel(id),id)));
+filter.value=appIds.has(selected)?selected:'';
+const match=x=>!filter.value||x.app_id===filter.value;
+const withLabel=x=>({...x,app_id:appLabel(x.app_id)});
+const a=all.filter(match).sort((x,y)=>Number(y.app_id==='h10-run-taxi')-Number(x.app_id==='h10-run-taxi')).map(withLabel);
+const p=(data.pages||[]).filter(match).map(withLabel);
+ $('mxAllOpens').textContent=fmt(a.reduce((v,x)=>v+Number(x.opens||0),0));$('mxAllViews').textContent=fmt(a.reduce((v,x)=>v+Number(x.page_views||0),0));$('mxAllVisitors').textContent=fmt(a.reduce((v,x)=>v+Number(x.visitors||0),0));table('mxApps',[['app_id','App'],['opens','Opens'],['page_views','Page views'],['launches','Launches'],['actions','Actions'],['visitors','Browsers'],['last_seen','Last activity (UTC)']],a);table('mxPages',[['app_id','App'],['page_id','Page'],['views','Views'],['visitors','Browsers']],p);const r=$('mxRecent');r.replaceChildren();(data.recent||[]).filter(match).slice(0,35).forEach(x=>{const el=document.createElement('div');el.className='eventrow';const t=document.createElement('time');t.textContent=new Date(x.created_at).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});const label=document.createElement('span');label.textContent=appLabel(x.app_id)+' · '+x.event+' · '+x.page_id+(x.device?' · '+x.device:'');el.append(t,label);r.append(el)});if(!r.children.length)r.textContent='No app events yet.';$('mxStatus').textContent='Updated '+new Date().toLocaleString('en-US',{timeZone:'America/Chicago'})+' CT';}catch(err){$('mxStatus').textContent=err.message+' — confirm app tracking migration and Worker update.'}finally{b.disabled=false}}
+if(new URLSearchParams(location.search).get('app')==='h10-run-taxi')$('mxAppFilter').value='h10-run-taxi';
+$('mxAppFilter').addEventListener('change',loadMX);
 $('mxDays').addEventListener('change',loadMX);$('mxReload').addEventListener('click',loadMX);
 const originalView=$('view').onclick,originalRefresh=$('refresh').onclick;
 $('view').onclick=async function(){await originalView();if(key)loadMX()};
@@ -331,3 +344,4 @@ if(key)loadMX();
 </script>
 <script src="./message-center.js" defer></script>
 </body></html>
+
