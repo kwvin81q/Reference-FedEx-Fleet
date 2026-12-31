@@ -1156,7 +1156,7 @@ let toastTimer;function toast(message){const el=byId('toast');el.textContent=mes
 async function copyNumber(s){try{await navigator.clipboard.writeText(s);toast('Copied '+s)}catch{toast('Select the number to copy: '+s)}}
 function securityMarkup(){return `<div class="security"><span class="shield" aria-hidden="true">♙</span><div class="security-text"><strong>FEDEX SECURITY</strong><span>901-922-1945</span></div><a class="call-btn" href="tel:+19019221945" aria-label="Call FedEx Security 901-922-1945"><svg class="phone-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.19 18a19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.09 3.18 2 2 0 0 1 4.08 1h3a2 2 0 0 1 2 1.72c.13.96.37 1.91.72 2.81a2 2 0 0 1-.45 2.11L8.09 8.91a16 16 0 0 0 6 6l1.27-1.26a2 2 0 0 1 2.11-.45c.9.35 1.85.59 2.81.72A2 2 0 0 1 22 16.92Z"/></svg></a></div>`}
 const fleetBadgeColors = new Map([
- ['fleet757','#77c9ff'],['fleet767','#ffd377'],['fleetmd11','#6de5ab'],
+ ['fleet757','#77c9ff'],['fleet767-new','#ffd377'],['fleet767','#bf78ff'],['fleetmd11','#6de5ab'],
  ['fleetmd10','#a6dec2'],['fleetairbus','#ffa77c'],['fleetpower','#c8adff']
 ]);
 function favoriteIcon(contact){
